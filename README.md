@@ -21,7 +21,7 @@ You need CMake and a C++ compiler.
 ```bash
 cmake -S . -B build
 cmake --build build
-./build/app_vulnerable 8081      # vulnerable version, port 8081
+./build/app_vulnerable           # vulnerable version, port 8081 (run from the repo root)
 ```
 
 Then, in a second terminal:
@@ -30,7 +30,7 @@ Then, in a second terminal:
 curl "http://127.0.0.1:8081/api/lines?file=notes.txt"
 ```
 
-The server prints the command it built to its own terminal, for example `wc -l notes.txt`.
+The server prints the command it built, and the output of that command, to its own terminal. For example `wc -l notes.txt` and then `3 notes.txt`.
 
 ## Safety rules
 

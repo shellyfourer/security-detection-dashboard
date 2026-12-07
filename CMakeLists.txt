@@ -19,5 +19,3 @@ FetchContent_MakeAvailable(httplib)
 add_executable(app_vulnerable app/vulnerable.cpp)
 target_link_libraries(app_vulnerable PRIVATE httplib::httplib)
 target_compile_options(app_vulnerable PRIVATE -Wall -Wextra -Wpedantic)
-target_compile_definitions(app_vulnerable PRIVATE
-  SDD_SAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/samples")
