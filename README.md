@@ -14,15 +14,36 @@ To see this myself, I build a small local feature that counts the lines of files
 
 For every request I save the input, the relevant code, the constructed command and the visible result. The test follows OWASP WSTG-INPV-12.
 
+## Run it
+
+You need CMake and a C++ compiler.
+
+```bash
+cmake -S . -B build
+cmake --build build
+./build/app_vulnerable 8081      # vulnerable version, port 8081
+```
+
+Then, in a second terminal:
+
+```bash
+curl "http://127.0.0.1:8081/api/lines?file=notes.txt"
+```
+
+The server prints the command it built to its own terminal, for example `wc -l notes.txt`.
+
 ## Safety rules
 
 - The vulnerable version only listens on `127.0.0.1`.
-- It runs as a restricted account with disposable sample data.
+- It only works on the disposable files in `samples/`.
 - Tests only use harmless markers. No real malware.
+- On my Mac the app runs as my normal user. In the NetLab Linux run it runs as a restricted account. The report says which one each test used.
 
 ## Status
 
 Work in progress. The plan is on the GitHub Project board.
+
+Done: sample files, the vulnerable line count feature.
 
 ## Later
 
