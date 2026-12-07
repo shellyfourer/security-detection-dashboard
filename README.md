@@ -1,0 +1,34 @@
+# Security Detection Dashboard
+
+This is the applied part of my Personal Research Project (Cyber Security Attack & Defend, Fontys). The goal is a dashboard that detects signs of attacks in application logs. The first attack type is command injection.
+
+The research question is: *How can a dashboard be developed to detect command-injection attempts in a web application?*
+
+I build this one research question at a time. This repo starts with the first one.
+
+## Sub-question 1: How do command-injection attacks work on a deeper level?
+
+Command injection happens when an application puts user input into a system command, and the shell reads part of that input as instructions. For example, a feature that counts lines can run `wc -l notes.txt`. If the user sends the filename `notes.txt; echo TEST`, the shell also runs `echo TEST`.
+
+To see this myself, I build a small local feature that counts the lines of files in a sample folder. I follow one filename from the user's request to the C++ code that builds and runs the command. I use a harmless marker (printing `TEST`) to check whether an extra command runs. Then I replace the shell with file reading in C++ and repeat the same requests.
+
+For every request I save the input, the relevant code, the constructed command and the visible result. The test follows OWASP WSTG-INPV-12.
+
+## Safety rules
+
+- The vulnerable version only listens on `127.0.0.1`.
+- It runs as a restricted account with disposable sample data.
+- Tests only use harmless markers. No real malware.
+
+## Status
+
+Work in progress. The plan is on the GitHub Project board.
+
+## Later
+
+Sub-question 2 (attack scenarios) and sub-question 3 (logging, detector and dashboard) are added to this repo when I get to them.
+
+## Workflow
+
+- `main` is the stable branch. Changes go in through pull requests from `feat/<name>` branches.
+- Commits follow Conventional Commits, for example `feat(app): add line count endpoint`.
