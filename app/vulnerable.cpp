@@ -92,8 +92,10 @@ int main(int argc, char** argv) {
                         "application/json");
     });
 
+    // Print only the folder name, not the full path, so screenshots do not show
+    // where the project lives on the machine.
     std::cout << "app_vulnerable listening on http://127.0.0.1:" << port
-              << " (samples: " << samples << ")" << std::endl;
+              << " (samples folder: " << samples.filename().string() << ")" << std::endl;
     if (!server.listen("127.0.0.1", port)) {
         std::cerr << "Could not start the server on port " << port << std::endl;
         return 1;
