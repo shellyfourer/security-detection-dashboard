@@ -1,0 +1,19 @@
+# OS
+.DS_Store
+._*
+
+# Editors / IDEs
+.idea/
+.vscode/
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+
+# C++ build output
+build/
+cmake-build-*/
+
+# Raw logs
+*.log
