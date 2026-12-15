@@ -6,6 +6,7 @@
 
 #include <httplib.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -25,6 +26,58 @@ const std::vector<LogSource> kSources = {
     {"app_safe", "logs/app_safe.log"},
 };
 
+// Read a logged time such as 2026-12-15T09:20:01+01:00 (or an older UTC one
+// ending in Z) into a point in time. Returns false for an unknown format.
+bool parseLoggedTime(const std::string& iso, std::time_t& result) {
+    std::tm t{};
+    char zone[8] = {};
+    if (std::sscanf(iso.c_str(), "%4d-%2d-%2dT%2d:%2d:%2d%7s", &t.tm_year, &t.tm_mon, &t.tm_mday,
+                    &t.tm_hour, &t.tm_min, &t.tm_sec, zone) != 7) {
+        return false;
+    }
+    long offsetSeconds = 0;
+    int offH = 0, offM = 0;
+    if (zone[0] == 'Z' && zone[1] == '\0') {
+        offsetSeconds = 0;
+    } else if ((zone[0] == '+' || zone[0] == '-') && std::sscanf(zone + 1, "%2d:%2d", &offH, &offM) == 2) {
+        offsetSeconds = (zone[0] == '-' ? -1 : 1) * (offH * 3600L + offM * 60L);
+    } else {
+        return false;
+    }
+    t.tm_year -= 1900;
+    t.tm_mon -= 1;
+    result = timegm(&t) - offsetSeconds;
+    return true;
+}
+
+// Show a logged time in Dutch time and format, e.g. 15-12-2026 09:20:01.
+std::string dutchTime(const std::string& iso) {
+    std::time_t when = 0;
+    if (!parseLoggedTime(iso, when)) {
+        return iso;  // unknown format: show as logged
+    }
+    std::tm local{};
+    localtime_r(&when, &local);  // TZ is Europe/Amsterdam, set in main()
+    char buf[32];
+    std::strftime(buf, sizeof(buf), "%d-%m-%Y %H:%M:%S", &local);
+    return buf;
+}
+
+// Newest first across both apps. Within the same second, the later log line first.
+void sortNewestFirst(std::vector<Alert>& alerts) {
+    auto key = [](const Alert& a) {
+        std::time_t when = 0;
+        parseLoggedTime(a.entry.time, when);  // unknown format sorts as oldest
+        return when;
+    };
+    std::stable_sort(alerts.begin(), alerts.end(), [&](const Alert& a, const Alert& b) {
+        const std::time_t ta = key(a), tb = key(b);
+        if (ta != tb) return ta > tb;
+        if (a.entry.source != b.entry.source) return a.entry.source < b.entry.source;
+        return a.entry.line > b.entry.line;
+    });
+}
+
 struct Scan {
     int requests = 0;
     int invalidLines = 0;
@@ -42,35 +95,8 @@ Scan scanLogs() {
             scan.alerts.push_back(std::move(alert));
         }
     }
+    sortNewestFirst(scan.alerts);
     return scan;
-}
-
-// Show a logged time in Dutch time and format: 2026-12-15T09:20:01+01:00 -> 15-12-2026 09:20:01.
-// Also converts older entries that were logged in UTC (ending in Z).
-std::string dutchTime(const std::string& iso) {
-    std::tm t{};
-    char zone[8] = {};
-    if (std::sscanf(iso.c_str(), "%4d-%2d-%2dT%2d:%2d:%2d%7s", &t.tm_year, &t.tm_mon, &t.tm_mday,
-                    &t.tm_hour, &t.tm_min, &t.tm_sec, zone) != 7) {
-        return iso;  // unknown format: show as logged
-    }
-    long offsetSeconds = 0;
-    int offH = 0, offM = 0;
-    if (zone[0] == 'Z' && zone[1] == '\0') {
-        offsetSeconds = 0;
-    } else if ((zone[0] == '+' || zone[0] == '-') && std::sscanf(zone + 1, "%2d:%2d", &offH, &offM) == 2) {
-        offsetSeconds = (zone[0] == '-' ? -1 : 1) * (offH * 3600L + offM * 60L);
-    } else {
-        return iso;
-    }
-    t.tm_year -= 1900;
-    t.tm_mon -= 1;
-    const std::time_t utc = timegm(&t) - offsetSeconds;
-    std::tm local{};
-    localtime_r(&utc, &local);  // TZ is Europe/Amsterdam, set in main()
-    char buf[32];
-    std::strftime(buf, sizeof(buf), "%d-%m-%Y %H:%M:%S", &local);
-    return buf;
 }
 
 // Make control characters visible, e.g. a newline becomes the two characters \n.
@@ -110,15 +136,19 @@ std::string preview(const std::string& text) {
     return shown.size() <= 40 ? shown : shown.substr(0, 40) + "...";
 }
 
-void sendPage(httplib::Response& res, const std::string& title, const std::string& body, int status = 200) {
+void sendPage(httplib::Response& res, const std::string& title, const std::string& body,
+              int status = 200, const std::string& extraHead = "") {
     res.status = status;
     // The page needs no scripts, styles or outside resources, so the browser may load none.
     res.set_header("Content-Security-Policy", "default-src 'none'");
     res.set_header("X-Content-Type-Options", "nosniff");
     res.set_content("<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>" + html(title) +
-                        "</title></head>\n<body>\n" + body + "\n</body></html>\n",
+                        "</title>" + extraHead + "</head>\n<body>\n" + body + "\n</body></html>\n",
                     "text/html; charset=utf-8");
 }
+
+// The list page reloads itself every 5 seconds, so new alerts appear without clicking.
+const std::string kRefresh = "<meta http-equiv=\"refresh\" content=\"5\">";
 
 const std::string kNote =
     "<p>An alert means the input looks like a command-injection attempt. "
@@ -127,22 +157,22 @@ const std::string kNote =
 void alertList(const httplib::Request&, httplib::Response& res) {
     const Scan scan = scanLogs();
     std::string body = "<h1>Suspected command-injection attempts</h1>\n" + kNote +
-        "\n<p>Requests read: " + std::to_string(scan.requests) +
+        "\n<p>This page updates every 5 seconds.</p>\n<p>Requests read: " + std::to_string(scan.requests) +
         ". Suspected attempts: " + std::to_string(scan.alerts.size()) +
         ". Unreadable log lines: " + std::to_string(scan.invalidLines) + ".</p>\n";
 
     if (scan.alerts.empty()) {
-        sendPage(res, "Dashboard", body + "<p>No suspected attempts.</p>");
+        sendPage(res, "Dashboard", body + "<p>No suspected attempts.</p>", 200, kRefresh);
         return;
     }
 
     body += "<table border=\"1\" cellpadding=\"4\">\n"
             "<tr><th>Alert</th><th>Request ID</th><th>Time</th><th>App</th><th>Endpoint</th>"
             "<th>Input</th><th>Reason</th><th></th></tr>\n";
-    for (auto it = scan.alerts.rbegin(); it != scan.alerts.rend(); ++it) {  // newest first
-        const LogEntry& e = it->entry;
+    for (const Alert& alert : scan.alerts) {  // already newest first
+        const LogEntry& e = alert.entry;
         std::string reasons;
-        for (const RuleMatch& m : it->matches) {
+        for (const RuleMatch& m : alert.matches) {
             if (reasons.find(html(m.title)) == std::string::npos) {
                 reasons += (reasons.empty() ? "" : "<br>") + html(m.title);
             }
@@ -157,7 +187,7 @@ void alertList(const httplib::Request&, httplib::Response& res) {
                 "<td><a href=\"/alert?source=" + e.source + "&amp;line=" + std::to_string(e.line) +
                 "\">Details</a></td></tr>\n";
     }
-    sendPage(res, "Dashboard", body + "</table>");
+    sendPage(res, "Dashboard", body + "</table>", 200, kRefresh);
 }
 
 void alertDetail(const httplib::Request& req, httplib::Response& res) {
