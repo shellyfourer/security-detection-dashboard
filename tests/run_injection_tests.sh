@@ -4,6 +4,7 @@
 # Only harmless markers (echo TEST). Run from anywhere; builds must exist in build/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source tests/common.sh
 
 OUT=docs/subquestion-1-results.md
 LOGDIR=$(mktemp -d)
@@ -24,21 +25,9 @@ PAYLOADS=(
   "missing.txt"
 )
 
-start_server() { # name port
-  ./build/"$1" </dev/null >"$LOGDIR/$1.log" 2>&1 &
-  for _ in $(seq 50); do
-    curl -s -o /dev/null "http://127.0.0.1:$2/" && return 0
-    sleep 0.1
-  done
-  echo "could not start $1" >&2; exit 1
-}
-
-# Make text safe for one Markdown table cell.
-cell() { sed -e 's/|/\\|/g' -e 's/`/\\`/g' | awk 'NR>1{printf "<br>"} {printf "%s", $0}'; }
-
 run_suite() { # name port
   local name=$1 port=$2 log="$LOGDIR/$1.log"
-  start_server "$name" "$port"
+  start_server "$name" "$port" "$log"
   echo
   echo "## $name (port $port)"
   echo
@@ -60,8 +49,7 @@ run_suite() { # name port
       "$(printf '%s' "$p" | cell)" "$status" \
       "$(printf '%s' "$body" | cell)" "$(printf '%s' "$newlog" | cell)" "$ran"
   done
-  kill %1 2>/dev/null || true
-  wait 2>/dev/null || true
+  stop_server
 }
 
 {
