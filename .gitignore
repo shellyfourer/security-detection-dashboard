@@ -17,3 +17,6 @@ cmake-build-*/
 
 # Raw logs
 *.log
+
+# Word lock files
+~$*
