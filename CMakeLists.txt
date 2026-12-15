@@ -19,3 +19,8 @@ FetchContent_MakeAvailable(httplib)
 add_executable(app_vulnerable app/vulnerable.cpp)
 target_link_libraries(app_vulnerable PRIVATE httplib::httplib)
 target_compile_options(app_vulnerable PRIVATE -Wall -Wextra -Wpedantic)
+
+# The safe version: reads the file in C++ instead of using the shell.
+add_executable(app_safe app/safe.cpp)
+target_link_libraries(app_safe PRIVATE httplib::httplib)
+target_compile_options(app_safe PRIVATE -Wall -Wextra -Wpedantic)
