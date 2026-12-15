@@ -22,6 +22,7 @@ You need CMake and a C++ compiler.
 cmake -S . -B build
 cmake --build build
 ./build/app_vulnerable           # vulnerable version, port 8081 (run from the repo root)
+./build/app_safe                 # safe version, port 8082 (run from the repo root)
 ```
 
 Then, in a second terminal:
@@ -32,9 +33,17 @@ curl "http://127.0.0.1:8081/api/lines?file=notes.txt"
 
 The server prints the command it built, and the output of that command, to its own terminal. For example `wc -l notes.txt` and then `3 notes.txt`.
 
+The safe version reads the file in C++ instead of using the shell, and returns the line count in the response.
+
+To run all sub-question 1 tests against both versions and save the results to `docs/subquestion-1-results.md`:
+
+```bash
+./tests/run_injection_tests.sh
+```
+
 ## Safety rules
 
-- The vulnerable version only listens on `127.0.0.1`.
+- Both versions only listen on `127.0.0.1`.
 - It only works on the disposable files in `samples/`.
 - Tests only use harmless markers. No real malware.
 - On my Mac the app runs as my normal user. In the NetLab Linux run it runs as a restricted account. The report says which one each test used.
@@ -43,7 +52,9 @@ The server prints the command it built, and the output of that command, to its o
 
 Work in progress. The plan is on the GitHub Project board.
 
-Done: sample files, the vulnerable line count feature.
+Done: sub-question 1. The vulnerable and safe line count endpoints, the injection tests and the write-up in [docs/subquestion-1.md](docs/subquestion-1.md).
+
+Still to do for sub-question 1: run `tests/run_injection_tests.sh` in NetLab as a restricted account and add the results.
 
 ## Later
 
