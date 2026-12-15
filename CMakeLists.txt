@@ -49,3 +49,9 @@ target_include_directories(detector PUBLIC detector)
 target_link_libraries(detector PUBLIC filename_policy PRIVATE nlohmann_json::nlohmann_json)
 target_compile_options(detector PRIVATE -Wall -Wextra -Wpedantic)
 
+# Unit tests for the detector: run with `ctest --test-dir build`
+enable_testing()
+add_executable(detector_tests tests/detector_tests.cpp)
+target_link_libraries(detector_tests PRIVATE detector)
+target_compile_options(detector_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME detector_tests COMMAND detector_tests)
