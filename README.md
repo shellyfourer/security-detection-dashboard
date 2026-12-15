@@ -53,6 +53,17 @@ The vulnerable version now saves one JSON line per request to `logs/app_vulnerab
 
 Write-up: [docs/subquestion-2.md](docs/subquestion-2.md).
 
+## Sub-question 3: How can command-injection attempts be detected and displayed in a dashboard?
+
+Both versions of the app write one JSON line per request to `logs/`. The detector (C++, in `detector/`) reads those lines and checks the decoded filename with three rules: command separators or pipes, command substitution, and input that does not match the allowed filename format. Every alert says which rule matched and where. The dashboard is a basic web page that shows the alerts as "suspected attempt", because an alert does not prove that a command ran. All times are Dutch time (Europe/Amsterdam).
+
+```bash
+./build/dashboard                # dashboard on http://127.0.0.1:8090 (run from the repo root)
+ctest --test-dir build           # unit tests for the detector rules
+```
+
+Open http://127.0.0.1:8090 in a browser. It reads the logs again on every page load.
+
 ## Safety rules
 
 - Both versions only listen on `127.0.0.1`.
@@ -68,11 +79,9 @@ Done: sub-question 1. The vulnerable and safe line count endpoints, the injectio
 
 Done: sub-question 2. The request log, the attack scenario tests and the write-up in [docs/subquestion-2.md](docs/subquestion-2.md).
 
+In progress: sub-question 3. The detector and the dashboard prototype are built. Still to do: the final evaluation from the plan (expected vs. actual alerts, request variations kept back for the final test, the same requests against the safe version) and the write-up.
+
 Still to do for sub-questions 1 and 2: run `tests/run_injection_tests.sh` and `tests/run_attack_scenarios.sh` in NetLab as a restricted account and add the results.
-
-## Later
-
-Sub-question 3 (detector and dashboard) is added to this repo when I get to it.
 
 ## Workflow
 
