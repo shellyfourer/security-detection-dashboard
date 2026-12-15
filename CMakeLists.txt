@@ -55,3 +55,8 @@ add_executable(detector_tests tests/detector_tests.cpp)
 target_link_libraries(detector_tests PRIVATE detector)
 target_compile_options(detector_tests PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME detector_tests COMMAND detector_tests)
+
+# The dashboard (sub-question 3): web page listing suspected attempts.
+add_executable(dashboard dashboard/dashboard.cpp)
+target_link_libraries(dashboard PRIVATE detector httplib::httplib)
+target_compile_options(dashboard PRIVATE -Wall -Wextra -Wpedantic)
