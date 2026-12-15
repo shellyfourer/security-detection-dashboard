@@ -15,9 +15,15 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(httplib)
 
+# Request log shared by both versions of the test app.
+add_library(request_log STATIC app/request_log.cpp)
+target_include_directories(request_log PUBLIC app)
+target_link_libraries(request_log PUBLIC httplib::httplib)
+target_compile_options(request_log PRIVATE -Wall -Wextra -Wpedantic)
+
 # The vulnerable version of the test app (sub-question 1).
 add_executable(app_vulnerable app/vulnerable.cpp)
-target_link_libraries(app_vulnerable PRIVATE httplib::httplib)
+target_link_libraries(app_vulnerable PRIVATE request_log)
 target_compile_options(app_vulnerable PRIVATE -Wall -Wextra -Wpedantic)
 
 # The safe version: reads the file in C++ instead of using the shell.
