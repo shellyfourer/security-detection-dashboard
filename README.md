@@ -41,6 +41,18 @@ To run all sub-question 1 tests against both versions and save the results to `d
 ./tests/run_injection_tests.sh
 ```
 
+## Sub-question 2: Why and how do attackers perform command-injection attacks?
+
+I tested the attack scenarios from my plan against the vulnerable version: an extra command (A1), command substitution (A2) and URL encoding (A3), plus normal filenames. Harmless markers only: printing `TEST` or creating the empty file `samples/sq2_marker`, which the script removes after every test.
+
+The vulnerable version now saves one JSON line per request to `logs/app_vulnerable.log` (time, request ID, endpoint, the URL as sent, the decoded filename, status). Sub-question 3 will read this log.
+
+```bash
+./tests/run_attack_scenarios.sh   # writes docs/subquestion-2-results.md
+```
+
+Write-up: [docs/subquestion-2.md](docs/subquestion-2.md).
+
 ## Safety rules
 
 - Both versions only listen on `127.0.0.1`.
@@ -54,11 +66,13 @@ Work in progress. The plan is on the GitHub Project board.
 
 Done: sub-question 1. The vulnerable and safe line count endpoints, the injection tests and the write-up in [docs/subquestion-1.md](docs/subquestion-1.md).
 
-Still to do for sub-question 1: run `tests/run_injection_tests.sh` in NetLab as a restricted account and add the results.
+Done: sub-question 2. The request log, the attack scenario tests and the write-up in [docs/subquestion-2.md](docs/subquestion-2.md).
+
+Still to do for sub-questions 1 and 2: run `tests/run_injection_tests.sh` and `tests/run_attack_scenarios.sh` in NetLab as a restricted account and add the results.
 
 ## Later
 
-Sub-question 2 (attack scenarios) and sub-question 3 (logging, detector and dashboard) are added to this repo when I get to them.
+Sub-question 3 (detector and dashboard) is added to this repo when I get to it.
 
 ## Workflow
 
