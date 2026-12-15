@@ -1,28 +1,17 @@
 #include <httplib.h>
 
+#include "filename_policy.hpp"
+#include "request_log.hpp"
+
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
 
-// A filename is allowed only if it is a plain name inside samples/:
-// letters, digits, '.', '_' and '-', not starting with '.'.
-// This blocks separators like ';', '|', '&', '$', '`', spaces, newlines and '/'.
-bool isValidFilename(const std::string& filename) {
-    if (filename.empty() || filename.size() > 100 || filename[0] == '.') {
-        return false;
-    }
-    for (char c : filename) {
-        const bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                             (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
-        if (!allowed) {
-            return false;
-        }
-    }
-    return true;
-}
-
 int main() {
+
+    // Open the log before changing directory, so it lands in logs/ at the repo root.
+    openRequestLog("logs/app_safe.log");
 
     std::error_code ec;
     std::filesystem::current_path("samples", ec); //cd samples
@@ -39,7 +28,7 @@ int main() {
         const std::string filename = req.get_param_value("file");
         std::cout << "requested: " << filename << std::endl;
 
-        if (!isValidFilename(filename)) {
+        if (!isAllowedFilename(filename)) {
             std::cout << "rejected: invalid filename" << std::endl;
             res.status = 400;
             res.set_content("invalid filename\n", "text/plain");
@@ -68,6 +57,9 @@ int main() {
         std::cout << result << std::endl;
         res.set_content(result + "\n", "text/plain");
     });
+
+    // Runs after every request, when the final status code is known.
+    server.set_logger(logRequest);
 
     // Port 8082 so the safe and vulnerable versions can run side by side.
     std::cout << "listening on http://127.0.0.1:8082" << std::endl;

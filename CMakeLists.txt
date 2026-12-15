@@ -21,6 +21,11 @@ target_include_directories(request_log PUBLIC app)
 target_link_libraries(request_log PUBLIC httplib::httplib)
 target_compile_options(request_log PRIVATE -Wall -Wextra -Wpedantic)
 
+# The allowed filename format, shared by the safe app and the detector.
+add_library(filename_policy STATIC app/filename_policy.cpp)
+target_include_directories(filename_policy PUBLIC app)
+target_compile_options(filename_policy PRIVATE -Wall -Wextra -Wpedantic)
+
 # The vulnerable version of the test app (sub-question 1).
 add_executable(app_vulnerable app/vulnerable.cpp)
 target_link_libraries(app_vulnerable PRIVATE request_log)
@@ -28,5 +33,5 @@ target_compile_options(app_vulnerable PRIVATE -Wall -Wextra -Wpedantic)
 
 # The safe version: reads the file in C++ instead of using the shell.
 add_executable(app_safe app/safe.cpp)
-target_link_libraries(app_safe PRIVATE httplib::httplib)
+target_link_libraries(app_safe PRIVATE request_log filename_policy)
 target_compile_options(app_safe PRIVATE -Wall -Wextra -Wpedantic)
