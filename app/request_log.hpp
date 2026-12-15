@@ -5,7 +5,7 @@
 #include <string>
 
 // Request log: one JSON object per line.
-// Fields follow the research plan (OWASP Logging Cheat Sheet): time, request ID,
+// Fields follow the research plan (OWASP Logging Cheat Sheet): time (Dutch time), request ID,
 // endpoint, the filename input and the response status. raw_target is the URL
 // exactly as the client sent it, before decoding.
 

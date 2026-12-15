@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -38,25 +39,33 @@ std::string jsonEscape(const std::string& text) {
     return out;
 }
 
-std::string currentTimeUtc() {
+// Dutch time (Europe/Amsterdam) with its UTC offset, e.g. 2026-12-15T09:20:01+01:00.
+// The offset keeps times unambiguous when the clocks change for summer time.
+std::string currentTimeDutch() {
     const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-    std::tm utc{};
-    gmtime_r(&now, &utc);
+    std::tm local{};
+    localtime_r(&now, &local);
     char buf[32];
-    std::strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &utc);
-    return buf;
+    std::strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%S%z", &local);  // ...+0100
+    std::string text = buf;
+    text.insert(text.size() - 2, ":");                                // ...+01:00
+    return text;
 }
 
 } // namespace
 
 void openRequestLog(const std::string& path) {
+    // Log times in Dutch time, whatever time zone the machine is set to
+    // (the NetLab machine may use UTC). Set once at startup, before any threads.
+    setenv("TZ", "Europe/Amsterdam", 1);
+    tzset();
     std::filesystem::create_directories(std::filesystem::path(path).parent_path());
     requestLog.open(path, std::ios::app);
 }
 
 void logRequest(const httplib::Request& req, const httplib::Response& res) {
     const std::string line =
-        "{\"time\":\"" + currentTimeUtc() + "\"" +
+        "{\"time\":\"" + currentTimeDutch() + "\"" +
         ",\"request_id\":" + std::to_string(nextRequestId++) +
         ",\"endpoint\":\"" + jsonEscape(req.path) + "\"" +
         ",\"raw_target\":\"" + jsonEscape(req.target) + "\"" +
