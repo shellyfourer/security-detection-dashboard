@@ -82,7 +82,7 @@ curl "http://127.0.0.1:8081/api/lines?file=notes.txt"                   # normal
 curl "http://127.0.0.1:8081/api/lines?file=notes.txt%3B%20echo%20TEST"  # attack
 ```
 
-Then open http://127.0.0.1:8090 and refresh it to see new alerts.
+Then open http://127.0.0.1:8090. New alerts appear at the top within 5 seconds.
 
 | What | Command |
 |---|---|
@@ -236,9 +236,9 @@ The unit tests (`tests/detector_tests.cpp`) check the rules against the inputs f
 
 ### 6.3 The dashboard (`dashboard/dashboard.cpp`)
 
-It is a basic web page with no styling, as simple as possible for a first version. It reads the logs again on every page load.
+It is a basic web page with no styling, as simple as possible for a first version. It reads the logs again on every page load, and the list page reloads itself every 5 seconds, so a new attack appears within 5 seconds without clicking anything.
 
-- **List page** (`/`): how many requests were read, how many suspected attempts there are, and a table with one row per alert. Each row shows "Suspected attempt", the request ID, time, app, endpoint, an input preview, the reasons and a Details link. Newest first.
+- **List page** (`/`): how many requests were read, how many suspected attempts there are, and a table with one row per alert. Each row shows "Suspected attempt", the request ID, time, app, endpoint, an input preview, the reasons and a Details link. Alerts from both apps are sorted together by time, newest first.
 - **Detail page** (`/alert?...`): the full input, the URL as sent, the response status, where it is in the log, and every rule that matched with its explanation.
 - **Times** are shown in Dutch time and format, for example `15-12-2026 09:27:01`. Older log lines that were saved in UTC are converted.
 - **Every page says** that an alert does not prove a command ran.
