@@ -35,3 +35,17 @@ target_compile_options(app_vulnerable PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(app_safe app/safe.cpp)
 target_link_libraries(app_safe PRIVATE request_log filename_policy)
 target_compile_options(app_safe PRIVATE -Wall -Wextra -Wpedantic)
+
+# nlohmann/json: reads the JSON request log in the detector
+FetchContent_Declare(
+  json
+  URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+)
+FetchContent_MakeAvailable(json)
+
+# The detector (sub-question 3): reads the request log and applies the rules.
+add_library(detector STATIC detector/log_reader.cpp detector/rules.cpp)
+target_include_directories(detector PUBLIC detector)
+target_link_libraries(detector PUBLIC filename_policy PRIVATE nlohmann_json::nlohmann_json)
+target_compile_options(detector PRIVATE -Wall -Wextra -Wpedantic)
+
